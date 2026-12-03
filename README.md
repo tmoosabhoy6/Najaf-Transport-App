@@ -5,7 +5,7 @@ Karbala → Najaf run and private booking, the vehicles, drivers and bags pick-u
 car maintenance and files, WhatsApp messages for drivers, KGS staff and zaereen, and the accounts sheet with
 voucher numbers (the Karbala format), printed as a PDF or downloaded for Excel.
 
-**App:** https://najaf-transport.tmoosabhoy6.workers.dev (once deployed)
+**App:** https://najaf-desk.tmoosabhoy6.workers.dev (the Worker `najaf-desk`; `najaf-transport` is the earlier, separate Najaf app)
 
 ## Locked: sign in with NKERP
 
