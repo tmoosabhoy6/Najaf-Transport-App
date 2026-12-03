@@ -1,0 +1,22 @@
+{
+  // Najaf Transport: the web app (Vite build in dist/) + the API and the once-a-minute NKERP sync, behind an NKERP sign-in.
+  // Secrets (set with `node scripts/deploy.mjs secret put NAME`, never committed), all optional:
+  //   APP_SECRET                   encrypts the NKERP logins kept for the sync (strongly recommended)
+  //   ALLOWED_LOGINS               comma-separated NKERP user names allowed in; empty = any NKERP user
+  //   GOOGLE_SERVICE_ACCOUNT_JSON  with the SHEET_ID var: also write the accounts to a Google Sheet
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "najaf-transport",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-17",
+  // The web app is built into one self-contained HTML file (scripts/inline.mjs) and served by the Worker.
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
+  "durable_objects": { "bindings": [{ "name": "TRANSPORT", "class_name": "Transport" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Transport"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  "limits": { "cpu_ms": 120000 },
+  "vars": {
+    // Accounts Google Sheet (Accounts and Bookings tabs). Leave empty until there is one; the app keeps the accounts itself.
+    "SHEET_ID": ""
+  },
+  "observability": { "enabled": true }
+}
