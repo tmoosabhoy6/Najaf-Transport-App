@@ -8,7 +8,7 @@ import { defaultPrice, routeOf, suggestVehicle, vehicleOf } from './catalog.ts';
 import type { Allocation, AtrafDay, Job, JobType, Masters, Port, Settings, TourRow } from './types.ts';
 
 /** Hours a departure leaves Najaf before the flight. The desk can change both in the app. */
-export const DEFAULT_SETTINGS: Settings = { leadBA: 8, leadNA: 4, daysAhead: 10 };
+export const DEFAULT_SETTINGS: Settings = { leadBA: 8, leadNA: 4, daysAhead: 10, timeNK: '10:30', timeKN: '09:30' };
 
 /* ---------------- group names (Barnamaj rule 1, deterministic version) ---------------- */
 
@@ -143,7 +143,7 @@ function consolidate(kind: 'arrival' | 'departure', rows: TourRow[], times: Reco
 }
 
 /** Sub-venue transfers with transport, one job per direction and day: Najaf → Karbala and Karbala → Najaf. */
-export function subvenue(rows: Lists['transfer']): Job[] {
+export function subvenue(rows: Lists['transfer'], s: Settings = DEFAULT_SETTINGS): Job[] {
   const map = new Map<string, Lists['transfer']>();
   for (const r of rows) {
     if (!r.transport || r.pax <= 0) continue;
@@ -158,7 +158,8 @@ export function subvenue(rows: Lists['transfer']): Job[] {
     const seen = new Set<string>();
     const list = tours.filter((t) => { const id = `${t.code}|${t.pax}|${t.time}`; if (seen.has(id)) return false; seen.add(id); return true; });
     const pax = list.reduce((x, t) => x + t.pax, 0);
-    const time = uniq(list.map((t) => t.time)).sort()[0];
+    // one run each way every day, at the desk's set time (NKERP's own times are ignored)
+    const time = (type === 'nk' ? s.timeNK : s.timeKN) || uniq(list.map((t) => t.time)).sort()[0];
     return {
       key, type, section: 'subvenue', date: list[0].date, time, groups: uniq(list.map((t) => t.group)).join('/'),
       codes: uniq(list.map((t) => t.code)).join('/'), pax, tours: list, route: ROUTE[type], source: 'NKERP',
@@ -201,7 +202,7 @@ export function buildJobs(lists: Lists, atraf: Record<string, AtrafDay>, times: 
   const all = [
     ...consolidate('arrival', lists.arrival, times, s),
     ...consolidate('departure', lists.departure, times, s),
-    ...subvenue(lists.transfer),
+    ...subvenue(lists.transfer, s),
     ...atrafJobs(atraf),
     ...manual(allocs),
   ];

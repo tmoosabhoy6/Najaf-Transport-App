@@ -60,6 +60,8 @@ test('departures leave Najaf by the lead hours; sub-venue runs are separate per 
 
   assert.equal(jobs.find((j) => j.type === 'nk')!.pax, 100, 'Najaf → Karbala: Transport = No is left out');
   assert.equal(jobs.find((j) => j.type === 'kn')!.pax, 70, 'Karbala → Najaf counted on its own');
+  assert.equal(jobs.find((j) => j.type === 'nk')!.time, '10:30', 'to Karbala leaves at 10:30 daily');
+  assert.equal(jobs.find((j) => j.type === 'kn')!.time, '09:30', 'from Karbala arrives at 09:30 daily');
 
   const later = buildJobs({ arrival: [], departure: [row({ code: '3329', pax: 48 })], transfer: [] }, {}, {}, [], { ...DEFAULT_SETTINGS, leadBA: 6 }, '2026-12-04', '2026-12-06');
   assert.equal(later[0].time, '22:20', 'the lead hours come from the settings');

@@ -101,6 +101,8 @@ export interface Settings {
   leadBA: number;        // hours before a Baghdad flight that a departure leaves Najaf
   leadNA: number;        // hours before a Najaf flight
   daysAhead: number;
+  timeNK: string;        // HH:MM the daily Najaf → Karbala run leaves
+  timeKN: string;        // HH:MM the daily Karbala → Najaf run arrives
 }
 
 /** Atraaf Hannana / Rushaid for one day, typed in the app. */

@@ -40,7 +40,8 @@ Routes change often, so the route on a booking is also free text (with the list 
 - **Atraaf**: Atraaf Hannana and Atraaf Rushaid are set up by hand per day: tour, group, pax and **not going**.
   Seats needed = pax − not going, so changing "not going" resets the seats.
 - **Najaf ⇄ Karbala**: NKERP sub-venue transfers, counted separately: Najaf → Karbala and Karbala → Najaf
-  (e.g. 100 going to Karbala and 70 coming back on the same day).
+  (e.g. 100 going to Karbala and 70 coming back on the same day). One run each way per day: **to Karbala leaves at 10:30 AM**, **from Karbala arrives
+  at 9:30 AM** (sliders icon → change them).
 - **Private**: bookings typed by the desk.
 - **Wajba**: stock received, wajba given per group (by hand: not every group gets wajba, nor the same one), and the
   balance per item.

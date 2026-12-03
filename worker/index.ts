@@ -475,6 +475,7 @@ export class Transport extends DurableObject<Env> {
       case 'settings': {
         const cur = this.get<Partial<Settings>>('settings', {});
         for (const k of ['leadBA', 'leadNA'] as const) if (body[k] != null) { const n = Number(body[k]); if (Number.isFinite(n) && n >= 0 && n <= 24) cur[k] = n; }
+        for (const k of ['timeNK', 'timeKN'] as const) if (typeof body[k] === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(body[k])) cur[k] = body[k];
         this.put('settings', cur);
         this.snapshot();
         after();

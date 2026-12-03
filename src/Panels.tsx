@@ -159,8 +159,11 @@ export function SettingsPanel({ board, onClose, save }: { board: BoardState; onC
   const { t } = useT();
   const [ba, setBa] = useState(String(board.settings.leadBA));
   const [na, setNa] = useState(String(board.settings.leadNA));
+  const [nk, setNk] = useState(board.settings.timeNK);
+  const [kn, setKn] = useState(board.settings.timeKN);
   const [busy, setBusy] = useState(false);
-  const dirty = Number(ba) !== board.settings.leadBA || Number(na) !== board.settings.leadNA;
+  const dirty = Number(ba) !== board.settings.leadBA || Number(na) !== board.settings.leadNA || nk !== board.settings.timeNK || kn !== board.settings.timeKN;
+  const ok = /^\d\d:\d\d$/.test(nk) && /^\d\d:\d\d$/.test(kn);
   return (
     <Sheet title={t.settings} onClose={onClose}>
       <p className="help">{t.leadHelp}</p>
@@ -168,9 +171,14 @@ export function SettingsPanel({ board, onClose, save }: { board: BoardState; onC
         <label className="field"><span>{t.leadBA}</span><input inputMode="decimal" value={ba} onChange={(e) => setBa(e.target.value.replace(/[^\d.]/g, ''))} /></label>
         <label className="field"><span>{t.leadNA}</span><input inputMode="decimal" value={na} onChange={(e) => setNa(e.target.value.replace(/[^\d.]/g, ''))} /></label>
       </div>
+      <p className="help">{t.subHelp}</p>
+      <div className="f-row">
+        <label className="field"><span>{t.timeNK}</span><input type="time" value={nk} onChange={(e) => setNk(e.target.value)} /></label>
+        <label className="field"><span>{t.timeKN}</span><input type="time" value={kn} onChange={(e) => setKn(e.target.value)} /></label>
+      </div>
       <div className="sheet-foot">
         <button type="button" className="btn btn-ghost" onClick={onClose}>{t.cancel}</button>
-        <button type="button" className="btn btn-primary" disabled={busy || !dirty} onClick={async () => { setBusy(true); if (await save({ leadBA: Number(ba), leadNA: Number(na) })) onClose(); setBusy(false); }}>{busy ? t.saving : t.save}</button>
+        <button type="button" className="btn btn-primary" disabled={busy || !dirty || !ok} onClick={async () => { setBusy(true); if (await save({ leadBA: Number(ba), leadNA: Number(na), timeNK: nk, timeKN: kn })) onClose(); setBusy(false); }}>{busy ? t.saving : t.save}</button>
       </div>
     </Sheet>
   );
