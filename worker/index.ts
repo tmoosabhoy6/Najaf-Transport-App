@@ -2,7 +2,8 @@
 /**
  * Najaf Transport Worker: serves the web app and its API behind an NKERP sign-in, and runs the once-a-minute sync:
  * NKERP (Najaf arrivals, departures, Najaf ⇄ Karbala sub-venue transfers) → jobs, with the desk's own lists, Atraaf,
- * wajba stock, maintenance and files. Booked vehicles go to the accounts Google Sheet when one is configured.
+ * wajba stock, maintenance and files; the NJF - 26 Google Sheet → the Atraaf 1 and 2 lists. Booked vehicles go to the
+ * accounts Google Sheet when one is configured.
  * All state lives in one SQLite-backed Durable Object.
  */
 import { DurableObject } from 'cloudflare:workers';
@@ -15,7 +16,8 @@ import type {
 import {
   allowed, clearCookie, hashToken, newToken, readCookie, seal, SESSION_DAYS, setCookie, unseal, type Session, type StoredLogin,
 } from './auth.ts';
-import { Sheets } from './google.ts';
+import { Sheets, type SheetsAuth } from './google.ts';
+import { mergeNjf, NJF_RANGE, parseNjf } from './njf.ts';
 import { LIST_NAMES, Nkerp, NkerpError, rowsFromList, type ListName } from './nkerp.ts';
 import { EMPTY_SHEET, ensureLayout, writeAll, type SheetMemory } from './sheet.ts';
 // @ts-expect-error: a Text module (wrangler rule), the built web app
@@ -24,7 +26,10 @@ import APP from '../dist/app.html';
 interface Env {
   TRANSPORT: DurableObjectNamespace<Transport>;
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
+  GOOGLE_API_KEY?: string;
   SHEET_ID?: string;
+  NJF_SHEET_ID?: string;
+  NJF_TAB?: string;
   APP_SECRET?: string;
   ALLOWED_LOGINS?: string;
 }
@@ -72,6 +77,7 @@ export class Transport extends DurableObject<Env> {
   private nkerp: Nkerp;
   private cred: { id: string; password: string } | null = null;
   private sheets: Sheets | null = null;
+  private njfSheets: Sheets | null = null;
   private running: Promise<unknown> | null = null;
   private sheetLock: Promise<unknown> = Promise.resolve();
   private fails = new Map<string, { n: number; until: number }>();
@@ -223,6 +229,7 @@ export class Transport extends DurableObject<Env> {
       sync: {
         ...this.get<SyncStatus>('sync', {}), running: Boolean(this.running), syncUser: this.cred?.id,
         sheetUrl: this.env.SHEET_ID ? `https://docs.google.com/spreadsheets/d/${this.env.SHEET_ID}/edit` : undefined,
+        njfUrl: this.njfClient() ? `https://docs.google.com/spreadsheets/d/${this.env.NJF_SHEET_ID}/edit` : undefined,
       },
       log: this.get<SyncEvent[]>('log', []).slice(0, 60),
     };
@@ -244,6 +251,9 @@ export class Transport extends DurableObject<Env> {
     status.lastRun = started;
     const problems: string[] = [];
     await this.pullNkerp(force).then(() => { status.nkerpOk = Date.now(); }, (e) => problems.push(`NKERP: ${(e as Error).message}`));
+    if (this.njfClient()) {
+      try { await this.pullNjf(); status.njfOk = Date.now(); } catch (e) { problems.push(`NJF - 26: ${(e as Error).message}`); }
+    }
     try { this.snapshot(); } catch (e) { problems.push(`Labels: ${(e as Error).message}`); }
     if (this.sheetClient()) {
       try { await this.syncSheet(force); status.sheetOk = Date.now(); } catch (e) { problems.push(`Sheet: ${(e as Error).message}`); }
@@ -314,6 +324,35 @@ export class Transport extends DurableObject<Env> {
   private sheetClient() {
     if (!this.sheets && this.env.GOOGLE_SERVICE_ACCOUNT_JSON && this.env.SHEET_ID) this.sheets = new Sheets(JSON.parse(this.env.GOOGLE_SERVICE_ACCOUNT_JSON), this.env.SHEET_ID);
     return this.sheets;
+  }
+
+  /** NJF - 26 is read with the service account when there is one, else with an API key (the workbook is link-readable). */
+  private njfClient() {
+    if (this.njfSheets || !this.env.NJF_SHEET_ID) return this.njfSheets;
+    const auth: SheetsAuth | null = this.env.GOOGLE_SERVICE_ACCOUNT_JSON ? JSON.parse(this.env.GOOGLE_SERVICE_ACCOUNT_JSON)
+      : this.env.GOOGLE_API_KEY ? { apiKey: this.env.GOOGLE_API_KEY } : null;
+    if (auth) this.njfSheets = new Sheets(auth, this.env.NJF_SHEET_ID);
+    return this.njfSheets;
+  }
+
+  /**
+   * Every minute: the Atraaf 1 (Hannaanah) and Atraaf 2 (Moulana Rushaid) lists of NJF - 26 become the app's Atraaf
+   * days, from a week back on. Read only: nothing is written to that Sheet.
+   */
+  private async pullNjf() {
+    const sheets = this.njfClient();
+    if (!sheets) return;
+    const [values] = await sheets.read([NJF_RANGE(this.env.NJF_TAB || 'NJF - 26')], true);
+    const lists = parseNjf(values ?? []);
+    if (!lists.length) throw new Error('no Atraaf lists found on the tab (has its layout changed?)');
+    const booked = new Set(this.allocs().map((a) => a.job));
+    const first = !this.get<SyncStatus>('sync', {}).njfOk;
+    const r = mergeNjf(this.atraf(), lists, addDays(today(), -PAST_DAYS), booked);
+    if (!r.changed) return;
+    this.put('atraf', r.atraf);
+    if (first) this.log('info', `NJF - 26 connected: ${r.changes.length} Atraaf days updated`);
+    else this.log('info', `NJF - 26: ${r.changes.slice(0, 6).join(', ')}${r.changes.length > 6 ? ` and ${r.changes.length - 6} more` : ''}`);
+    this.ctx.waitUntil(this.syncSheet(false).catch(() => undefined));
   }
 
   /** The accounts Google Sheet is optional: without SHEET_ID and a service account the app keeps its accounts itself. */
@@ -502,7 +541,19 @@ export class Transport extends DurableObject<Env> {
           return { code: txt(t.code, 40), group: txt(t.group), leader: txt(t.leader) || undefined, pax, notGoing: Math.min(pax, num(t.notGoing) ?? 0), hotel: txt(t.hotel, 40) || undefined };
         }).filter((t: { code: string; group: string; pax: number }) => (t.code || t.group) && t.pax > 0);
         const all = this.atraf();
-        all[key] = { key, type, date: body.date, time: isTime(body.time) ? body.time : undefined, tours, note: txt(body.note, 200) || undefined, updatedAt: Date.now() };
+        const old = all[key];
+        if (old?.source === 'sheet') {
+          // tours and pax stay as NJF - 26 has them; the desk's "not going" is kept per tour ID
+          const typed = new Map<string, number>();
+          for (const t of tours) if (t.code) typed.set(t.code, (typed.get(t.code) ?? 0) + t.notGoing);
+          const left = new Map(typed);
+          const kept = old.tours.map((t) => {
+            const n = Math.min(t.pax, left.get(t.code) ?? 0);
+            if (left.has(t.code)) left.set(t.code, (left.get(t.code) ?? 0) - n);
+            return { ...t, notGoing: typed.has(t.code) ? n : t.notGoing };
+          });
+          all[key] = { ...old, time: isTime(body.time) ? body.time : old.time, tours: kept, note: txt(body.note, 200) || undefined, updatedAt: Date.now() };
+        } else all[key] = { key, type, date: body.date, time: isTime(body.time) ? body.time : undefined, tours, note: txt(body.note, 200) || undefined, updatedAt: Date.now() };
         this.put('atraf', all);
         this.snapshot();
         after();
@@ -510,6 +561,7 @@ export class Transport extends DurableObject<Env> {
       }
       case 'atraf/delete': {
         if (this.allocs().some((a) => a.job === body.key)) return json({ error: 'Remove its vehicles first' }, 400);
+        if (this.atraf()[body.key]?.source === 'sheet') return json({ error: 'This Atraf comes from the NJF - 26 Sheet: remove it there' }, 400);
         const all = this.atraf(); delete all[body.key]; this.put('atraf', all);
         return reply();
       }

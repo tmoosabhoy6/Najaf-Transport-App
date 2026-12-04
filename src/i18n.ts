@@ -68,6 +68,9 @@ const en = {
   // atraf
   atrafHelp: 'Type the tours going on this Atraf. Put those not going in the last column: their seats are freed.', notGoing: 'Not going', going: 'Going',
   addTour: 'Add tour', newAtraf: 'Set up', atrafList: 'Tours on this Atraf', editTours: 'Edit tours', deleteAtraf: 'Remove this Atraf', allOnList: 'on the list',
+  njf: 'NJF - 26', njfSheet: 'NJF - 26 schedule', fromNjf: 'Tours and pax live from NJF - 26, updated every minute',
+  atrafSheetHelp: 'The tours and pax come from the NJF - 26 Sheet every minute (change them there). Type only those not going: their seats are freed.',
+  atrafSheetLane: 'The Atraaf lists come from the NJF - 26 Sheet every minute. Nothing on it for this day yet.', editNotGoing: 'Not going',
   seatsBooked: 'Seats booked', seatsShort: (n: number) => `${n} more seats needed`, seatsSpare: (n: number) => `${n} seats spare`,
   // wajba
   wajbaGiven: 'Given today', wajbaStock: 'Stock', wajbaReceive: 'Receive stock', wajbaGive: 'Give wajba', item: 'Item', received: 'Received', givenOut: 'Given',
@@ -151,6 +154,9 @@ const ar: Strings = {
   bagsPick: 'استلام الحقائب', bagsDrop: 'تسليم الحقائب', allTo: 'كل المجموعات إلى',
   atrafHelp: 'اكتب المجموعات الذاهبة إلى هذه الاطراف. ضع عدد من لا يذهب في العمود الأخير: تُحرَّر مقاعدهم.', notGoing: 'لا يذهبون', going: 'يذهبون',
   addTour: 'إضافة مجموعة', newAtraf: 'إعداد', atrafList: 'المجموعات في هذه الاطراف', editTours: 'تعديل المجموعات', deleteAtraf: 'حذف هذه الاطراف', allOnList: 'في القائمة',
+  njf: 'NJF - 26', njfSheet: 'جدول NJF - 26', fromNjf: 'المجموعات والأعداد مباشرة من NJF - 26، تُحدَّث كل دقيقة',
+  atrafSheetHelp: 'المجموعات والأعداد تأتي من جدول NJF - 26 كل دقيقة (تُعدَّل هناك). اكتب فقط عدد من لا يذهب: تُحرَّر مقاعدهم.',
+  atrafSheetLane: 'قوائم الاطراف تأتي من جدول NJF - 26 كل دقيقة. لا شيء فيه لهذا اليوم بعد.', editNotGoing: 'لا يذهبون',
   seatsBooked: 'المقاعد المحجوزة', seatsShort: (n) => `بحاجة إلى ${n} مقعد إضافي`, seatsSpare: (n) => `${n} مقعد فارغ`,
   wajbaGiven: 'الموزع اليوم', wajbaStock: 'المخزن', wajbaReceive: 'استلام مخزون', wajbaGive: 'توزيع وجبات', item: 'الصنف', received: 'المستلم', givenOut: 'الموزع',
   balance: 'الرصيد', receivedToday: 'استلام اليوم', noWajbaItems: 'أضف أصناف الوجبات في القوائم أولاً.', nothingGiven: 'لم تُوزع وجبات في هذا اليوم.',

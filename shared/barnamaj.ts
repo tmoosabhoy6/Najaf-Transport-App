@@ -167,7 +167,7 @@ export function subvenue(rows: Lists['transfer'], s: Settings = DEFAULT_SETTINGS
   });
 }
 
-/** Atraaf Hannana / Rushaid as typed: seats are needed only for those going. */
+/** Atraaf Hannana / Rushaid (from NJF - 26 or typed): seats are needed only for those going. */
 export function atrafJobs(days: Record<string, AtrafDay>): Job[] {
   return Object.values(days).map((d) => {
     const tours: TourRow[] = d.tours.map((t) => ({
@@ -178,7 +178,7 @@ export function atrafJobs(days: Record<string, AtrafDay>): Job[] {
     const pax = tours.reduce((s, t) => s + Math.max(0, t.pax - (t.notGoing ?? 0)), 0);
     return {
       key: d.key, type: d.type, section: 'atraf', date: d.date, time: d.time, groups: d.type === 'atrafH' ? 'ATRAAF HANNANA' : 'ATRAAF RUSHAID',
-      codes: uniq(tours.map((t) => t.code)).join('/'), pax, paxAll, tours, route: ROUTE[d.type], source: 'typed', note: d.note,
+      codes: uniq(tours.map((t) => t.code)).join('/'), pax, paxAll, tours, route: ROUTE[d.type], source: d.source === 'sheet' ? 'NJF - 26' : 'typed', note: d.note,
     } satisfies Job;
   });
 }

@@ -105,7 +105,7 @@ export interface Settings {
   timeKN: string;        // HH:MM the daily Karbala → Najaf run arrives
 }
 
-/** Atraaf Hannana / Rushaid for one day, typed in the app. */
+/** Atraaf Hannana (Atraaf 1) / Rushaid (Atraaf 2) for one day: from the NJF - 26 Sheet, or typed in the app. */
 export interface AtrafDay {
   key: string;           // "atrafH|2026-12-05"
   type: 'atrafH' | 'atrafR';
@@ -113,6 +113,7 @@ export interface AtrafDay {
   time?: string;
   tours: { code: string; group: string; leader?: string; pax: number; notGoing: number; hotel?: string }[];
   note?: string;
+  source?: 'sheet';      // tours and pax come from NJF - 26 every minute; the desk types only "not going" and hotels
   updatedAt: number;
 }
 
@@ -138,6 +139,8 @@ export interface SyncEvent { at: number; level: 'info' | 'warn' | 'error'; text:
 export interface SyncStatus {
   lastRun?: number; lastOk?: number; nkerpOk?: number; sheetOk?: number; error?: string; ms?: number;
   running?: boolean; sheetUrl?: string; syncUser?: string;
+  njfOk?: number;        // last good read of the NJF - 26 Sheet (Atraaf lists)
+  njfUrl?: string;       // set when the NJF - 26 Sheet is connected
 }
 
 /** One line of the accounting sheet (same columns as the accounts workbook). */

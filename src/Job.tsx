@@ -56,7 +56,7 @@ export function Stamp({ fresh }: { fresh: boolean }) {
 export function jobSub(job: Job, t: Tx) {
   if (job.section === 'atraf') {
     const not = (job.paxAll ?? job.pax) - job.pax;
-    return `${job.tours.length} ${t.tours.toLowerCase()}${not > 0 ? ` · ${not} ${t.notGoing.toLowerCase()}` : ''}`;
+    return `${job.tours.length} ${t.tours.toLowerCase()}${not > 0 ? ` · ${not} ${t.notGoing.toLowerCase()}` : ''}${job.source === 'NJF - 26' ? ` · ${t.njf}` : ''}`;
   }
   if (job.type === 'private') return [job.route, job.codes].filter(Boolean).join(' · ') || t.typed;
   return job.groups;
@@ -176,8 +176,14 @@ export function JobDetail({ job, b, actions, onClose }: { job: Job; b: BoardStat
         ? <AtrafEditor b={b} type={atraf.type} date={atraf.date} initial={atraf} actions={actions} onDone={() => setAtrafEdit(false)} />
         : (
           <div className="detail-sec">
+            {atraf.source === 'sheet' && (
+              <p className="detail-note">
+                <Icon name="sheet" size={14} />
+                {b.sync.njfUrl ? <a href={b.sync.njfUrl} target="_blank" rel="noreferrer">{t.fromNjf}</a> : t.fromNjf}
+              </p>
+            )}
             <h3>{t.atrafList} <small>{job.tours.length}</small>
-              <button type="button" className="btn btn-ghost btn-sm push" onClick={() => setAtrafEdit(true)}><Icon name="list" size={14} /> {t.editTours}</button>
+              <button type="button" className="btn btn-ghost btn-sm push" onClick={() => setAtrafEdit(true)}><Icon name="list" size={14} /> {atraf.source === 'sheet' ? t.editNotGoing : t.editTours}</button>
             </h3>
             <TourHotels job={job} b={b} actions={actions} atraf />
           </div>
@@ -522,6 +528,8 @@ export function AtrafEditor({ b, type, date, initial, actions, onDone }: {
   b: BoardState; type: 'atrafH' | 'atrafR'; date: string; initial?: AtrafDay; actions: Actions; onDone: () => void;
 }) {
   const { t } = useT();
+  // a list from NJF - 26: its tours and pax are the Sheet's, only "not going" is typed here
+  const fromSheet = initial?.source === 'sheet';
   const [rows, setRows] = useState<Row[]>(() => initial?.tours.length
     ? initial.tours.map((x) => ({ code: x.code, group: x.group, leader: x.leader, pax: String(x.pax), notGoing: x.notGoing ? String(x.notGoing) : '' }))
     : [{ code: '', group: '', pax: '', notGoing: '' }]);
@@ -571,7 +579,7 @@ export function AtrafEditor({ b, type, date, initial, actions, onDone }: {
 
   return (
     <form className="editor atraf-editor" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-      <p className="help">{t.atrafHelp}</p>
+      <p className="help">{fromSheet ? t.atrafSheetHelp : t.atrafHelp}</p>
       <div className="f-row">
         <label className="field f-time"><span>{t.time}</span><input value={time} onChange={(e) => { setTime(e.target.value); setTimeBad(false); }} placeholder={t.timePh} aria-invalid={timeBad} /></label>
         <label className="field f-name"><span>{t.note}</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} /></label>
@@ -583,11 +591,11 @@ export function AtrafEditor({ b, type, date, initial, actions, onDone }: {
           <tbody>
             {rows.map((r, i) => (
               <tr key={i}>
-                <td><input value={r.code} onChange={(e) => set(i, 'code', e.target.value)} list="known-tours" dir="ltr" aria-label={t.tourIds} /></td>
-                <td><input value={r.group} onChange={(e) => set(i, 'group', e.target.value)} aria-label={t.group} /></td>
-                <td><input className="n" inputMode="numeric" value={r.pax} onChange={(e) => set(i, 'pax', e.target.value.replace(/\D/g, ''))} aria-label={t.pax} /></td>
+                <td><input value={r.code} onChange={(e) => set(i, 'code', e.target.value)} list="known-tours" dir="ltr" aria-label={t.tourIds} readOnly={fromSheet} /></td>
+                <td><input value={r.group} onChange={(e) => set(i, 'group', e.target.value)} aria-label={t.group} readOnly={fromSheet} /></td>
+                <td><input className="n" inputMode="numeric" value={r.pax} onChange={(e) => set(i, 'pax', e.target.value.replace(/\D/g, ''))} aria-label={t.pax} readOnly={fromSheet} /></td>
                 <td><input className={cx('n', Number(r.notGoing) > 0 && 'not-going')} inputMode="numeric" value={r.notGoing} onChange={(e) => set(i, 'notGoing', e.target.value.replace(/\D/g, ''))} aria-label={t.notGoing} /></td>
-                <td><button type="button" className="btn btn-ghost btn-sm icon-btn" onClick={() => setRows((rs) => rs.filter((_, n) => n !== i))} aria-label={t.remove}><Icon name="x" size={14} /></button></td>
+                <td>{!fromSheet && <button type="button" className="btn btn-ghost btn-sm icon-btn" onClick={() => setRows((rs) => rs.filter((_, n) => n !== i))} aria-label={t.remove}><Icon name="x" size={14} /></button>}</td>
               </tr>
             ))}
           </tbody>
@@ -595,8 +603,10 @@ export function AtrafEditor({ b, type, date, initial, actions, onDone }: {
         <datalist id="known-tours">{[...known].map(([code, x]) => <option key={code} value={code}>{x.group} · {x.pax}</option>)}</datalist>
       </div>
       <div className="grid-tools">
-        <button type="button" className="btn btn-sm" onClick={() => setRows((rs) => [...rs, { code: '', group: '', pax: '', notGoing: '' }])}><Icon name="plus" size={14} /> {t.addTour}</button>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPaste(paste == null ? '' : null)}><Icon name="paste" size={14} /> {t.pasteExcel}</button>
+        {!fromSheet && <>
+          <button type="button" className="btn btn-sm" onClick={() => setRows((rs) => [...rs, { code: '', group: '', pax: '', notGoing: '' }])}><Icon name="plus" size={14} /> {t.addTour}</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPaste(paste == null ? '' : null)}><Icon name="paste" size={14} /> {t.pasteExcel}</button>
+        </>}
         <span className="grid-sum"><b>{going}</b> {t.going.toLowerCase()} · {all} {t.allOnList}</span>
       </div>
       {paste != null && (
@@ -609,7 +619,7 @@ export function AtrafEditor({ b, type, date, initial, actions, onDone }: {
       <div className="editor-foot">
         <span className="editor-total"><b>{going}</b> <small>{t.pax}</small></span>
         <span className="editor-btns">
-          {initial && (
+          {initial && !fromSheet && (
             <button type="button" className="btn btn-danger btn-ghost" disabled={busy} onClick={async () => { setBusy(true); const ok = await actions.deleteAtraf(initial.key); setBusy(false); if (ok) onDone(); }}>
               <Icon name="trash" size={16} /> {t.deleteAtraf}
             </button>

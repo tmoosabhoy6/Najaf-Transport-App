@@ -107,7 +107,7 @@ export function BoardView({ tab, b, date, sel, onSelect }: { tab: Tab; b: BoardS
         after: list[0]?.tours.length ? <ToursTable job={list[0]} b={b} /> : (
           <button type="button" className={cx('btn btn-add', sel === neu && 'on')} onClick={() => onSelect(neu)}><Icon name="plus" size={16} /> {t.newAtraf} {t[type]}</button>
         ),
-        extra: !list.length ? <p className="lane-help">{t.atrafHelp}</p> : undefined,
+        extra: !list.length ? <p className="lane-help">{b.sync.njfUrl ? t.atrafSheetLane : t.atrafHelp}</p> : undefined,
       };
     });
   } else if (tab === 'subvenue') {

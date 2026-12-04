@@ -1,6 +1,10 @@
-/** Minimal Google Sheets client for a Worker: service-account JWT (WebCrypto RS256) + the three calls we need. */
+/**
+ * Minimal Google Sheets client for a Worker: a service account (JWT signed with WebCrypto RS256), or, for reading a
+ * Sheet anyone with the link can view, a plain API key.
+ */
 
-interface Key { client_email: string; private_key: string; token_uri?: string }
+export interface Key { client_email: string; private_key: string; token_uri?: string }
+export type SheetsAuth = Key | { apiKey: string };
 
 const b64url = (data: ArrayBuffer | Uint8Array | string) => {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data as ArrayBuffer);
@@ -14,7 +18,9 @@ export class Sheets {
   private cryptoKey: CryptoKey | null = null;
   calls = 0;
 
-  constructor(private readonly key: Key, readonly spreadsheetId: string) {}
+  constructor(private readonly auth: SheetsAuth, readonly spreadsheetId: string) {}
+
+  private get key() { return this.auth as Key; }
 
   private async accessToken() {
     if (this.token && this.token.until > Date.now() + 60_000) return this.token.value;
@@ -42,9 +48,13 @@ export class Sheets {
 
   private async call(path: string, init: { method?: string; body?: unknown } = {}) {
     this.calls++;
-    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${this.spreadsheetId}${path}`, {
+    let url = `https://sheets.googleapis.com/v4/spreadsheets/${this.spreadsheetId}${path}`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if ('apiKey' in this.auth) url += `${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(this.auth.apiKey)}`;
+    else headers.Authorization = `Bearer ${await this.accessToken()}`;
+    const res = await fetch(url, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
-      headers: { Authorization: `Bearer ${await this.accessToken()}`, 'Content-Type': 'application/json' },
+      headers,
       body: init.body ? JSON.stringify(init.body) : undefined,
       signal: AbortSignal.timeout(30_000),
     });
@@ -57,9 +67,11 @@ export class Sheets {
     return this.call('?fields=sheets.properties,spreadsheetUrl');
   }
 
-  async read(ranges: string[]): Promise<unknown[][][]> {
+  /** `shown`: the text as the Sheet shows it (FORMATTED_VALUE), instead of the raw numbers. */
+  async read(ranges: string[], shown = false): Promise<unknown[][][]> {
     const q = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
-    const j = await this.call(`/values:batchGet?${q}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`);
+    const render = shown ? 'valueRenderOption=FORMATTED_VALUE' : 'valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING';
+    const j = await this.call(`/values:batchGet?${q}&${render}`);
     return (j.valueRanges ?? []).map((v: any) => v.values ?? []);
   }
 

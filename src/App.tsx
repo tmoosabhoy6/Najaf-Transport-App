@@ -223,7 +223,7 @@ function Rail({ tab, setTab, board, syncing, onSync, error, lang, setLang, onSet
       <div className="rail-foot">
         <button type="button" className={cx('sync-card', bad && 'bad', busy && 'busy')} onClick={onSync} title={board?.sync.error || error || t.syncNow}>
           <i className="dot" aria-hidden="true" />
-          <span><b>{busy ? t.syncing : bad ? t.syncProblem : 'NKERP · Najaf'}</b><small>{ok ? `${t.synced} ${ago(Date.now() - ok, t)}` : t.syncNow}</small></span>
+          <span><b>{busy ? t.syncing : bad ? t.syncProblem : board?.sync.njfUrl ? `NKERP · ${t.njf}` : 'NKERP · Najaf'}</b><small>{ok ? `${t.synced} ${ago(Date.now() - ok, t)}` : t.syncNow}</small></span>
           <Icon name="sync" size={16} className="spin" />
         </button>
         {board && board.log.length > 0 && (
@@ -244,6 +244,7 @@ function Rail({ tab, setTab, board, syncing, onSync, error, lang, setLang, onSet
             <span className={cx(lang === 'en' && 'on')}>EN</span><span className={cx(lang === 'ar' && 'on')}>عربي</span>
           </button>
           <button type="button" className="rail-icon" onClick={onSettings} title={t.settings} aria-label={t.settings}><Icon name="sliders" /></button>
+          {board?.sync.njfUrl && <a className="rail-icon" href={board.sync.njfUrl} target="_blank" rel="noreferrer" title={t.njfSheet} aria-label={t.njfSheet}><Icon name="dome" /></a>}
           {board?.sync.sheetUrl && <a className="rail-icon" href={board.sync.sheetUrl} target="_blank" rel="noreferrer" title={t.sheet} aria-label={t.sheet}><Icon name="sheet" /></a>}
           <button type="button" className="rail-icon" onClick={onSignOut} title={`${t.signOut} · ${who.name}`} aria-label={t.signOut}><Icon name="logout" /></button>
         </div>

@@ -37,8 +37,9 @@ Routes change often, so the route on a booking is also free text (with the list 
 - **Day plan / Arrivals & departures**: NKERP arrivals and departures for the Najaf sub-venue, consolidated per
   flight. Each job has a hotel per tour (for bags pick-up and drop) and vehicle lines; a line can be marked as a
   **bags** vehicle with its hotel and time (bags lines don't count as passenger seats).
-- **Atraaf**: Atraaf Hannana and Atraaf Rushaid are set up by hand per day: tour, group, pax and **not going**.
-  Seats needed = pax − not going, so changing "not going" resets the seats.
+- **Atraaf**: Atraaf 1 (Hannaanah) and Atraaf 2 (Moulana Rushaid) come **live from the NJF - 26 Google Sheet**
+  (see below): tour, group, leader, pax and start time, every minute. The desk types only **not going** (and the
+  hotels); seats needed = pax − not going. A day with nothing on the Sheet can still be set up by hand.
 - **Najaf ⇄ Karbala**: NKERP sub-venue transfers, counted separately: Najaf → Karbala and Karbala → Najaf
   (e.g. 100 going to Karbala and 70 coming back on the same day). One run each way per day: **to Karbala leaves at 10:30 AM**, **from Karbala arrives
   at 9:30 AM** (sliders icon → change them).
@@ -64,6 +65,18 @@ written to NKERP.
 Departures leave Najaf a set number of hours before the flight: **8 hours** for Baghdad airport and **4 hours** for
 Najaf airport by default (sliders icon → change them).
 
+**NJF - 26** (read only, Google Sheets API): the Najaf Ziyarat schedule in the MEMS - DB workbook (`NJF_SHEET_ID`,
+tab `NJF_TAB` in `wrangler.jsonc`). Every minute the app reads columns A:T, finds each date heading in column A and
+the Atraaf 1 (L:O) and Atraaf 2 (Q:T) lists under their `Tour ID` headers, down to the next date heading, and the
+start time in the Pax column of the row above (`12:00 AM`, blank or `#N/A` = not set: the day keeps its time, or
+1:30 PM for Hannaanah and 8:00 AM for Moulana Rushaid). From a week back on, those lists replace the Atraaf days;
+"not going" and hotels stay with their tour ID; a day gone from the Sheet goes too, unless vehicles are booked on it.
+Changes show in Activity. It needs one of these secrets:
+
+- `GOOGLE_SERVICE_ACCOUNT_JSON`: a service account the workbook is shared with (`ziyarat-sheets@ziyarat-scheduler…`
+  already is), or
+- `GOOGLE_API_KEY`: an API key with the Google Sheets API turned on (works because the workbook can be read by link).
+
 The Google Sheet copy of the accounts is optional: set `SHEET_ID` (in `wrangler.jsonc`) and the
 `GOOGLE_SERVICE_ACCOUNT_JSON` secret and the `Accounts` and `Bookings` tabs are rewritten on every change.
 
@@ -72,7 +85,7 @@ The Google Sheet copy of the accounts is optional: set `SHEET_ID` (in `wrangler.
 - `shared/`: lists and prices (`catalog.ts`), the Barnamaj logic (`barnamaj.ts`), accounts rows and CSV, WhatsApp
   messages.
 - `worker/`: Cloudflare Worker + Durable Object (SQLite state and files, the cron, the API, sign-in), NKERP client,
-  Google Sheets client.
+  Google Sheets client, the NJF - 26 reader (`njf.ts`).
 - `src/`: the React web app (English / Arabic), built into one HTML file the Worker serves.
 
 ## Deploy
@@ -83,4 +96,5 @@ npm test
 npm run deploy
 node scripts/deploy.mjs secret put APP_SECRET       # any long random string; seals the stored NKERP login
 node scripts/deploy.mjs secret put ALLOWED_LOGINS   # optional
+node scripts/deploy.mjs secret put GOOGLE_API_KEY   # or GOOGLE_SERVICE_ACCOUNT_JSON: reads NJF - 26 for the Atraaf
 ```
