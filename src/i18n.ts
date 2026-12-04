@@ -6,8 +6,8 @@ export type Lang = 'en' | 'ar';
 
 const en = {
   app: 'Najaf Transport',
-  tabs: { today: 'Day plan', airport: 'Arrivals & departures', atraf: 'Atraaf', subvenue: 'Najaf ⇄ Karbala', private: 'Private', wajba: 'Wajba', files: 'Maintenance & files', lists: 'Lists', accounts: 'Accounts' },
-  short: { today: 'Day', airport: 'Airport', atraf: 'Atraaf', subvenue: 'Karbala', private: 'Private', wajba: 'Wajba', files: 'Files', lists: 'Lists', accounts: 'Accounts' },
+  tabs: { search: 'Search', today: 'Day plan', airport: 'Arrivals & departures', atraf: 'Atraaf', subvenue: 'Najaf ⇄ Karbala', private: 'Private', wajba: 'Wajba', files: 'Maintenance & files', lists: 'Lists', accounts: 'Accounts' },
+  short: { search: 'Search', today: 'Day', airport: 'Airport', atraf: 'Atraaf', subvenue: 'Karbala', private: 'Private', wajba: 'Wajba', files: 'Files', lists: 'Lists', accounts: 'Accounts' },
   arrivals: 'Arrivals', departures: 'Departures', arrival: 'Arrival', departure: 'Departure',
   atrafH: 'Atraaf Hannana', atrafR: 'Atraaf Rushaid', nk: 'Najaf → Karbala', kn: 'Karbala → Najaf',
   privateBooking: 'Private booking',
@@ -78,14 +78,23 @@ const en = {
   files: 'Files', upload: 'Upload files', uploading: 'Uploading…', category: 'Kind', cats: { maintenance: 'Maintenance', list: 'List / Excel', other: 'Other' } as Record<string, string>,
   download: 'Download', noFiles: 'No files yet. Maintenance papers, Excel lists and anything else can go here.', noMaint: 'No maintenance typed yet.',
   fileBig: 'Files can be up to 25 MB', confirmDelete: 'Remove this for everyone?', by: 'by',
+  // search
+  find: {
+    title: 'Search', ph: 'Tour ID, group, leader, flight, driver, hotel, voucher…', clear: 'Clear', all: 'All', only: 'Only',
+    tours: 'Tours', bookings: 'Bookings', open: 'Open in the day plan', outside: 'Older than the day plan; see it in Accounts',
+    help: 'Find a tour by its ID, NKERP number, reference, group, leader, office or hotel, and see every movement of its stay. Find a booking by flight, route, driver, phone, vehicle, voucher or note. Press / to search from anywhere.',
+    fields: ['Tour ID', 'NKERP number', 'Group', 'Leader', 'Office', 'Hotel', 'Flight', 'Driver', 'Vehicle', 'Voucher no.'],
+    none: (q: string) => `Nothing found for “${q}”`, noneHelp: 'Try fewer words or part of the tour ID, or widen the dates above.',
+    more: (n: number) => `${n} more not shown. Type more to narrow it down.`,
+  },
 };
 
 type Strings = typeof en;
 
 const ar: Strings = {
   app: 'نقل النجف',
-  tabs: { today: 'برنامج اليوم', airport: 'الوصول والمغادرة', atraf: 'الاطراف', subvenue: 'النجف ⇄ كربلاء', private: 'حجز خاص', wajba: 'الوجبات', files: 'الصيانة والملفات', lists: 'القوائم', accounts: 'الحسابات' },
-  short: { today: 'اليوم', airport: 'المطار', atraf: 'الاطراف', subvenue: 'كربلاء', private: 'خاص', wajba: 'الوجبات', files: 'الملفات', lists: 'القوائم', accounts: 'الحسابات' },
+  tabs: { search: 'بحث', today: 'برنامج اليوم', airport: 'الوصول والمغادرة', atraf: 'الاطراف', subvenue: 'النجف ⇄ كربلاء', private: 'حجز خاص', wajba: 'الوجبات', files: 'الصيانة والملفات', lists: 'القوائم', accounts: 'الحسابات' },
+  short: { search: 'بحث', today: 'اليوم', airport: 'المطار', atraf: 'الاطراف', subvenue: 'كربلاء', private: 'خاص', wajba: 'الوجبات', files: 'الملفات', lists: 'القوائم', accounts: 'الحسابات' },
   arrivals: 'الوصول', departures: 'المغادرة', arrival: 'وصول', departure: 'مغادرة',
   atrafH: 'اطراف الحنانة', atrafR: 'اطراف الرشيد', nk: 'النجف ← كربلاء', kn: 'كربلاء ← النجف',
   privateBooking: 'حجز خاص',
@@ -150,6 +159,14 @@ const ar: Strings = {
   files: 'الملفات', upload: 'رفع ملفات', uploading: 'جارٍ الرفع…', category: 'النوع', cats: { maintenance: 'صيانة', list: 'قائمة / Excel', other: 'أخرى' },
   download: 'تنزيل', noFiles: 'لا توجد ملفات بعد. أوراق الصيانة وقوائم Excel وغيرها توضع هنا.', noMaint: 'لا توجد صيانة مكتوبة بعد.',
   fileBig: 'حجم الملف حتى 25 ميغابايت', confirmDelete: 'حذف هذا للجميع؟', by: 'بواسطة',
+  find: {
+    title: 'بحث', ph: 'رقم الجولة، المجموعة، المسؤول، الرحلة، السائق، الفندق، الوصل…', clear: 'مسح', all: 'الكل', only: 'فقط',
+    tours: 'المجموعات', bookings: 'الحجوزات', open: 'فتح في برنامج اليوم', outside: 'أقدم من برنامج اليوم؛ تجده في الحسابات',
+    help: 'ابحث عن مجموعة برقم الجولة أو رقم NKERP أو المرجع أو اسم المجموعة أو المسؤول أو المكتب أو الفندق، وشاهد كل تنقلاتها. وابحث عن حجز برقم الرحلة أو المسار أو السائق أو الهاتف أو المركبة أو الوصل أو الملاحظة. اضغط / للبحث من أي مكان.',
+    fields: ['رقم الجولة', 'رقم NKERP', 'المجموعة', 'المسؤول', 'المكتب', 'الفندق', 'الرحلة', 'السائق', 'المركبة', 'رقم الوصل'],
+    none: (q) => `لا توجد نتائج لـ «${q}»`, noneHelp: 'جرّب كلمات أقل أو جزءاً من رقم الجولة، أو وسّع التواريخ أعلاه.',
+    more: (n) => `${n} نتيجة أخرى غير معروضة. اكتب أكثر لتضييق البحث.`,
+  },
 };
 
 export const STRINGS = { en, ar };

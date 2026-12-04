@@ -50,6 +50,10 @@ Routes change often, so the route on a booking is also free text (with the list 
 - **WhatsApp**: the vehicle order for drivers, the day plan for KGS staff (hotels, open jobs, wajba), and the car
   booking for the zaereen of a job, in Arabic or English, opened straight in WhatsApp for a chosen person.
 - **Accounts**: DATE, GROUP, TOUR ID, ROUTE, VEHICLE, PAX, QTY, PRICE, AMOUNT, NIDA, VOUCHER NO., IQD, USD.
+- **Search** (or press `/` anywhere): a tour by its ID, NKERP number, reference, group, leader, office or hotel,
+  shown with every movement of its stay (arrival, Atraaf, Najaf ⇄ Karbala, private, departure) and whether each is
+  booked; a booking by flight, route, driver, phone, vehicle, voucher or note. Every word typed must match. Click a
+  movement to open it on its day. Searches the last 30 days and the days ahead by default (change the dates).
 
 ## What runs every minute
 

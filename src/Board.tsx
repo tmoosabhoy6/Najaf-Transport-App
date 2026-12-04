@@ -9,7 +9,7 @@ import { useCount } from './motion.ts';
 import { cx, fmt } from './util.ts';
 import { WajbaLanes, WajbaSide } from './Wajba.tsx';
 
-export type Tab = 'today' | 'airport' | 'atraf' | 'subvenue' | 'private' | 'wajba' | 'files' | 'lists' | 'accounts';
+export type Tab = 'search' | 'today' | 'airport' | 'atraf' | 'subvenue' | 'private' | 'wajba' | 'files' | 'lists' | 'accounts';
 export const NEW_PRIVATE = 'new:private';
 export const NEW_ATRAF = { atrafH: 'new:atrafH', atrafR: 'new:atrafR' } as const;
 
