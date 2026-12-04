@@ -104,7 +104,7 @@ export function SearchView({ board, query, setQuery, onOpen }: {
             ))}
           </div>
         </div>
-        <Band dark height={18} drift className="hero-band" />
+        <Band dark height={18} className="hero-band" />
       </header>
 
       <div className={cx('search-main', stale && 'stale')} aria-live="polite">

@@ -71,7 +71,7 @@ export function Accounts({ board, flash }: { board: BoardState; flash: (s: strin
             <button type="button" className="btn btn-light" onClick={() => window.print()} disabled={!rows.length}><Icon name="print" size={17} /> {t.print}</button>
           </div>
         </div>
-        <Band dark height={18} drift className="hero-band" />
+        <Band dark height={18} className="hero-band" />
       </header>
 
       <div className="work acc-work">

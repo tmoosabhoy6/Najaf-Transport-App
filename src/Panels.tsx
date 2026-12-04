@@ -23,10 +23,9 @@ const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}
 export const BAND_LIGHT = uri(tile('#1e5a3c', '#ffffff'));
 export const BAND_DARK = uri(tile('#d3eedd', '#143f29'));
 
-/** The arabesque scroll band (the desk's ornament). `dark` is the light-on-green version; `drift` slowly moves it. */
-export function Band({ className, height = 22, dark, drift }: { className?: string; height?: number; dark?: boolean; drift?: boolean }) {
-  return <div className={cx('band', drift && 'drift', className)} aria-hidden="true"
-    style={{ height, backgroundImage: dark ? BAND_DARK : BAND_LIGHT, ['--bw' as string]: `${(72 * height) / 28}px` }} />;
+/** The arabesque scroll band (the desk's ornament). `dark` is the light-on-green version. It stays still. */
+export function Band({ className, height = 22, dark }: { className?: string; height?: number; dark?: boolean }) {
+  return <div className={cx('band', className)} aria-hidden="true" style={{ height, backgroundImage: dark ? BAND_DARK : BAND_LIGHT }} />;
 }
 
 /* ---------------- a side sheet ---------------- */
