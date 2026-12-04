@@ -96,6 +96,36 @@ export function parseNjf(values: unknown[][]): NjfAtraf[] {
   return [...out.values()].filter((d) => d.tours.length).sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
 }
 
+/** A CSV file (the Sheet's "download as CSV" link) as rows of cells: quoted cells, commas and line breaks inside them. */
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cellText = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') { if (text[i + 1] === '"') { cellText += '"'; i++; } else quoted = false; }
+      else cellText += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cellText); cellText = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cellText); rows.push(row); row = []; cellText = '';
+    } else cellText += ch;
+  }
+  if (cellText || row.length) { row.push(cellText); rows.push(row); }
+  return rows;
+}
+
+/** The tab as shown, read through its share link (the workbook can be viewed by anyone with the link): no key needed. */
+export async function readNjfByLink(sheetId: string, gid: string): Promise<string[][]> {
+  const res = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/export?format=csv&gid=${encodeURIComponent(gid)}`, {
+    redirect: 'follow', signal: AbortSignal.timeout(30_000),
+  });
+  const text = await res.text();
+  if (!res.ok || /^\s*<(!doctype|html)/i.test(text)) throw new Error(`could not read the Sheet by its link (${res.status}): is it still shared "anyone with the link"?`);
+  return parseCsv(text);
+}
+
 /** The app's default start times when the Sheet shows none (from 26 Nov 2026: Hannaanah 1:30 PM, Moulana Rushaid 8:00 AM). */
 export const DEFAULT_ATRAF_TIME: Record<AtrafType, string> = { atrafH: '13:30', atrafR: '08:00' };
 

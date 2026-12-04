@@ -4,7 +4,8 @@
   //   APP_SECRET                   encrypts the NKERP logins kept for the sync (strongly recommended)
   //   ALLOWED_LOGINS               comma-separated NKERP user names allowed in; empty = any NKERP user
   //   GOOGLE_SERVICE_ACCOUNT_JSON  a Google service account: reads NJF - 26 (Atraaf lists) and, with SHEET_ID, writes the accounts sheet
-  //   GOOGLE_API_KEY               instead of a service account, for reading NJF - 26 only (the workbook is readable by link)
+  //   GOOGLE_API_KEY               instead of a service account, for reading NJF - 26 only (optional: without either,
+  //                                NJF - 26 is read through its share link)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "najaf-desk",
   "main": "worker/index.ts",
@@ -19,9 +20,11 @@
     // Accounts Google Sheet (Accounts and Bookings tabs). Leave empty until there is one; the app keeps the accounts itself.
     "SHEET_ID": "",
     // The Najaf Ziyarat schedule (MEMS - DB workbook): its NJF - 26 tab gives the Atraaf 1 (Hannaanah) and Atraaf 2
-    // (Moulana Rushaid) lists, read every minute. Needs GOOGLE_SERVICE_ACCOUNT_JSON or GOOGLE_API_KEY.
+    // (Moulana Rushaid) lists, read every minute: with the Sheets API when GOOGLE_SERVICE_ACCOUNT_JSON or GOOGLE_API_KEY
+    // is set, otherwise through the workbook's share link (anyone with the link can view it), which needs no key.
     "NJF_SHEET_ID": "1t3rIs813HACxxfFsbCua3uX5EiTcfo64Mn48cTdMnvE",
-    "NJF_TAB": "NJF - 26"
+    "NJF_TAB": "NJF - 26",
+    "NJF_GID": "679172695"
   },
   "observability": { "enabled": true }
 }

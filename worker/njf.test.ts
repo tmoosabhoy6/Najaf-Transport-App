@@ -80,3 +80,10 @@ test('merge into the app: Sheet tours and pax, the desk keeps "not going" and ho
   const again = mergeNjf(r.atraf, lists, '2026-11-27', new Set(['atrafH|2026-12-03']), 100);
   assert.equal(again.changed, false);
 });
+
+test('read the CSV the share link gives', async () => {
+  const { parseCsv } = await import('./njf.ts');
+  assert.deepEqual(parseCsv('a,"b, c",\r\n"say ""hi""","two\nlines",3\n'), [['a', 'b, c', ''], ['say "hi"', 'two\nlines', '3']]);
+  const csv = GRID.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n');
+  assert.deepEqual(parseNjf(parseCsv(csv)), parseNjf(GRID));
+});

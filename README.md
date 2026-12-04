@@ -71,11 +71,13 @@ the Atraaf 1 (L:O) and Atraaf 2 (Q:T) lists under their `Tour ID` headers, down 
 start time in the Pax column of the row above (`12:00 AM`, blank or `#N/A` = not set: the day keeps its time, or
 1:30 PM for Hannaanah and 8:00 AM for Moulana Rushaid). From a week back on, those lists replace the Atraaf days;
 "not going" and hotels stay with their tour ID; a day gone from the Sheet goes too, unless vehicles are booked on it.
-Changes show in Activity. It needs one of these secrets:
+Changes show in Activity. **No setup is needed**: the workbook can be viewed by anyone with the link, so the app reads
+the tab (`NJF_GID`) through that link. If the link sharing is ever turned off, set one of these secrets and the app
+reads it with the Google Sheets API instead:
 
 - `GOOGLE_SERVICE_ACCOUNT_JSON`: a service account the workbook is shared with (`ziyarat-sheets@ziyarat-scheduler…`
   already is), or
-- `GOOGLE_API_KEY`: an API key with the Google Sheets API turned on (works because the workbook can be read by link).
+- `GOOGLE_API_KEY`: an API key with the Google Sheets API turned on.
 
 The Google Sheet copy of the accounts is optional: set `SHEET_ID` (in `wrangler.jsonc`) and the
 `GOOGLE_SERVICE_ACCOUNT_JSON` secret and the `Accounts` and `Bookings` tabs are rewritten on every change.
@@ -96,5 +98,5 @@ npm test
 npm run deploy
 node scripts/deploy.mjs secret put APP_SECRET       # any long random string; seals the stored NKERP login
 node scripts/deploy.mjs secret put ALLOWED_LOGINS   # optional
-node scripts/deploy.mjs secret put GOOGLE_API_KEY   # or GOOGLE_SERVICE_ACCOUNT_JSON: reads NJF - 26 for the Atraaf
+node scripts/deploy.mjs secret put GOOGLE_API_KEY   # optional (NJF - 26 is read by its share link without it)
 ```

@@ -17,7 +17,7 @@ import {
   allowed, clearCookie, hashToken, newToken, readCookie, seal, SESSION_DAYS, setCookie, unseal, type Session, type StoredLogin,
 } from './auth.ts';
 import { Sheets, type SheetsAuth } from './google.ts';
-import { mergeNjf, NJF_RANGE, parseNjf } from './njf.ts';
+import { mergeNjf, NJF_RANGE, parseNjf, readNjfByLink } from './njf.ts';
 import { LIST_NAMES, Nkerp, NkerpError, rowsFromList, type ListName } from './nkerp.ts';
 import { EMPTY_SHEET, ensureLayout, writeAll, type SheetMemory } from './sheet.ts';
 // @ts-expect-error: a Text module (wrangler rule), the built web app
@@ -30,6 +30,7 @@ interface Env {
   SHEET_ID?: string;
   NJF_SHEET_ID?: string;
   NJF_TAB?: string;
+  NJF_GID?: string;
   APP_SECRET?: string;
   ALLOWED_LOGINS?: string;
 }
@@ -229,7 +230,7 @@ export class Transport extends DurableObject<Env> {
       sync: {
         ...this.get<SyncStatus>('sync', {}), running: Boolean(this.running), syncUser: this.cred?.id,
         sheetUrl: this.env.SHEET_ID ? `https://docs.google.com/spreadsheets/d/${this.env.SHEET_ID}/edit` : undefined,
-        njfUrl: this.njfClient() ? `https://docs.google.com/spreadsheets/d/${this.env.NJF_SHEET_ID}/edit` : undefined,
+        njfUrl: this.env.NJF_SHEET_ID ? `https://docs.google.com/spreadsheets/d/${this.env.NJF_SHEET_ID}/edit${this.env.NJF_GID ? `#gid=${this.env.NJF_GID}` : ''}` : undefined,
       },
       log: this.get<SyncEvent[]>('log', []).slice(0, 60),
     };
@@ -251,7 +252,7 @@ export class Transport extends DurableObject<Env> {
     status.lastRun = started;
     const problems: string[] = [];
     await this.pullNkerp(force).then(() => { status.nkerpOk = Date.now(); }, (e) => problems.push(`NKERP: ${(e as Error).message}`));
-    if (this.njfClient()) {
+    if (this.env.NJF_SHEET_ID) {
       try { await this.pullNjf(); status.njfOk = Date.now(); } catch (e) { problems.push(`NJF - 26: ${(e as Error).message}`); }
     }
     try { this.snapshot(); } catch (e) { problems.push(`Labels: ${(e as Error).message}`); }
@@ -337,12 +338,15 @@ export class Transport extends DurableObject<Env> {
 
   /**
    * Every minute: the Atraaf 1 (Hannaanah) and Atraaf 2 (Moulana Rushaid) lists of NJF - 26 become the app's Atraaf
-   * days, from a week back on. Read only: nothing is written to that Sheet.
+   * days, from a week back on. With a Google key it uses the Sheets API; without one it reads the tab through its share
+   * link. Read only: nothing is written to that Sheet.
    */
   private async pullNjf() {
     const sheets = this.njfClient();
-    if (!sheets) return;
-    const [values] = await sheets.read([NJF_RANGE(this.env.NJF_TAB || 'NJF - 26')], true);
+    let values: unknown[][];
+    if (sheets) [values] = await sheets.read([NJF_RANGE(this.env.NJF_TAB || 'NJF - 26')], true);
+    else if (this.env.NJF_GID) values = await readNjfByLink(this.env.NJF_SHEET_ID!, this.env.NJF_GID);
+    else return;
     const lists = parseNjf(values ?? []);
     if (!lists.length) throw new Error('no Atraaf lists found on the tab (has its layout changed?)');
     const booked = new Set(this.allocs().map((a) => a.job));
