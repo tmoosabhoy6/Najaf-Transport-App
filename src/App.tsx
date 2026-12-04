@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, ampm } from '../shared/barnamaj.ts';
 import type { Audience } from '../shared/messages.ts';
-import type { Allocation, BoardState } from '../shared/types.ts';
+import type { Allocation, BoardState, Job } from '../shared/types.ts';
 import { Accounts } from './Accounts.tsx';
 import { api, AuthError, whenSignedOut } from './api.ts';
 import logoWhite from './assets/logo-white.png';
@@ -15,15 +15,16 @@ import { ListsView } from './Lists.tsx';
 import { Login } from './Login.tsx';
 import { transition, useCount, useIndicator, usePrevious } from './motion.ts';
 import { Band, SettingsPanel, WhatsAppPanel } from './Panels.tsx';
+import { SearchView } from './Search.tsx';
 import { cx, dayMonth, fmt, relDay, weekday } from './util.ts';
 
 const TABS: { id: Tab; icon: IconName }[] = [
   { id: 'today', icon: 'day' }, { id: 'airport', icon: 'land' }, { id: 'atraf', icon: 'dome' },
   { id: 'subvenue', icon: 'swap' }, { id: 'private', icon: 'car' }, { id: 'wajba', icon: 'meal' },
-  { id: 'files', icon: 'wrench' }, { id: 'lists', icon: 'list' }, { id: 'accounts', icon: 'receipt' },
+  { id: 'files', icon: 'wrench' }, { id: 'lists', icon: 'list' }, { id: 'accounts', icon: 'receipt' }, { id: 'search', icon: 'search' },
 ];
 /** Sections with their own frame (no day header). */
-const FRAMED: Tab[] = ['accounts', 'lists', 'files'];
+const FRAMED: Tab[] = ['accounts', 'lists', 'files', 'search'];
 
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -48,9 +49,16 @@ export default function App() {
   const [waStart, setWaStart] = useState<{ audience: Audience; job?: string } | undefined>(undefined);
   const [toast, setToast] = useState<{ text: string; bad?: boolean; n: number } | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [query, setQuery] = useState('');
 
   const setTab = (x: Tab) => transition(() => { setTabRaw(x); setSel(null); });
   const setDate = (d: string | undefined) => { setDateRaw(d); setSel(null); };
+  /** A search result: its own section, on its day, selected. */
+  const openJob = (j: Job) => transition(() => {
+    setTabRaw(j.section);
+    setDateRaw(j.date === board?.today ? undefined : j.date);
+    setSel(j.key);
+  });
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -87,10 +95,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && sel && !panel) setSel(null); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && sel && !panel) setSel(null);
+      // "/" or Ctrl/⌘ K opens the search from anywhere (the search box takes it from there)
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      if (tab !== 'search' && !panel && ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)))) { e.preventDefault(); setTab('search'); }
+    };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [sel, panel]);
+  }, [sel, panel, tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flash = useCallback((text: string, bad = false) => setToast({ text, bad, n: Date.now() }), []);
   useEffect(() => { if (!toast) return; const h = setTimeout(() => setToast(null), toast.bad ? 6000 : 2200); return () => clearTimeout(h); }, [toast]);
@@ -149,6 +163,7 @@ export default function App() {
           {board && tab === 'accounts' && <Accounts board={board} flash={flash} />}
           {board && tab === 'lists' && <ListsView board={board} flash={flash} />}
           {board && tab === 'files' && <FilesView board={board} flash={flash} />}
+          {board && tab === 'search' && <SearchView board={board} query={query} setQuery={setQuery} onOpen={openJob} />}
         </div>
 
         {board && day && panel === 'wa' && <WhatsAppPanel board={board} date={day} onClose={() => setPanel(null)} flash={flash} start={waStart} />}
