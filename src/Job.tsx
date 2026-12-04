@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ampm, coverage, defaultNida, lineView, parseClock } from '../shared/barnamaj.ts';
+import { ampm, coverage, defaultNida, isNoFlight, lineView, parseClock } from '../shared/barnamaj.ts';
 import { defaultPrice, hotelOf, suggestVehicle, vehicleOf } from '../shared/catalog.ts';
 import type { Allocation, AtrafDay, BoardState, Job, Masters } from '../shared/types.ts';
 import { dName, nameOf, useT, vName } from './i18n.ts';
 import { Icon, type IconName } from './icons.tsx';
-import { clock, cx, dayMonth, fmt, googleFlightUrl, weekday } from './util.ts';
+import { clock, cx, dayMonth, fmt, googleFlightUrl, minutesSince, weekday } from './util.ts';
 
 export interface Actions {
   save: (a: Partial<Allocation>) => Promise<boolean>;
@@ -167,8 +167,7 @@ export function JobDetail({ job, b, actions, onClose }: { job: Job; b: BoardStat
       {job.groups && job.section !== 'atraf' && job.type !== 'private' && <p className="detail-groups">{job.groups}</p>}
       {job.note && <p className="detail-groups">{job.note}</p>}
 
-      {job.needsTime && <TimeFix job={job} actions={actions} />}
-      {!job.needsTime && job.timeTyped && <TimeFix job={job} actions={actions} compact />}
+      {job.needsTime ? <TimeFix job={job} actions={actions} /> : <FlightCheck job={job} actions={actions} />}
 
       <SeatsBar job={job} b={b} />
 
@@ -634,7 +633,7 @@ export function AtrafEditor({ b, type, date, initial, actions, onDone }: {
 
 /* ---------------- a flight time that needs resolving ---------------- */
 
-export function TimeFix({ job, actions, compact }: { job: Job; actions: Actions; compact?: boolean }) {
+export function TimeFix({ job, actions }: { job: Job; actions: Actions }) {
   const { t } = useT();
   const [val, setVal] = useState(job.timeTyped && job.flightTime ? ampm(job.flightTime) : '');
   const [bad, setBad] = useState(false);
@@ -645,14 +644,6 @@ export function TimeFix({ job, actions, compact }: { job: Job; actions: Actions;
     if (!tm) { setBad(true); return; }
     setBusy(true); await actions.setTime(job.key, tm); setBusy(false);
   };
-  if (compact) {
-    return (
-      <div className="timefix compact">
-        <Icon name="clock" size={15} /> {t.flightAt} {ampm(job.flightTime)} <small>({t.typedTime})</small>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => actions.setTime(job.key, null)}>{t.clearTime}</button>
-      </div>
-    );
-  }
   return (
     <div className="timefix">
       <p>
@@ -667,6 +658,62 @@ export function TimeFix({ job, actions, compact }: { job: Job; actions: Actions;
           <input value={val} onChange={(e) => { setVal(e.target.value); setBad(false); }} placeholder={t.timePh} aria-invalid={bad} aria-label={t.flightAt} />
           <button type="submit" className="btn btn-primary" disabled={busy || !val}>{t.setTime}</button>
         </form>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- every flight: a one-tap live check, and a new time when it is delayed ---------------- */
+
+/** A flight that has a real number: Google search ready for its number and date, and the time can be changed. */
+export const hasFlight = (job: Job) => (job.type === 'arrival' || job.type === 'departure') && Boolean(job.flight) && !isNoFlight(job.flight ?? '');
+
+/** Minutes past (positive) or to (negative) an arrival's landing time; null when not an arrival with a time. */
+export function landingDue(job: Job, now = Date.now()) {
+  if (job.type !== 'arrival' || !job.flightTime) return null;
+  return minutesSince(job.flightDate ?? job.date, job.flightTime, now);
+}
+
+export function FlightCheck({ job, actions }: { job: Job; actions: Actions }) {
+  const { t } = useT();
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState('');
+  const [bad, setBad] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const h = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(h); }, []);
+  useEffect(() => { setEditing(false); setVal(''); setBad(false); }, [job.key]);
+  if (!hasFlight(job)) return null;
+  const due = landingDue(job, now);
+  // landing time passed (up to 4 hours) or within the next hour: the check is the thing to do
+  const urgent = due != null && due >= -60 && due <= 240;
+  const set = async () => {
+    const tm = parseClock(val);
+    if (!tm) { setBad(true); return; }
+    setBusy(true); const ok = await actions.setTime(job.key, tm); setBusy(false);
+    if (ok) { setEditing(false); setVal(''); }
+  };
+  return (
+    <div className={cx('flightcheck', urgent && due! >= 0 && 'due')}>
+      <p>
+        <Icon name={urgent && due! >= 0 ? 'alert' : 'plane'} size={16} />
+        <span>{urgent ? (due! >= 0 ? t.dueAgo(due!) : t.dueIn(-due!)) : t.checkHelp}</span>
+        {job.timeTyped && <span className="typed">{t.flightAt} {ampm(job.flightTime)} ({t.typedTime})</span>}
+      </p>
+      <div className="timefix-act">
+        <a className={cx('btn', urgent ? 'btn-primary' : '')} href={googleFlightUrl(job.flight ?? '', job.flightDate ?? job.date)} target="_blank" rel="noreferrer">
+          <Icon name="search" size={16} /> {t.checkLive} <span className="fl" dir="ltr">{job.flight}</span>
+        </a>
+        {editing ? (
+          <form onSubmit={(e) => { e.preventDefault(); void set(); }} className="timefix-in">
+            <input autoFocus value={val} onChange={(e) => { setVal(e.target.value); setBad(false); }} placeholder={t.timePh} aria-invalid={bad} aria-label={t.changeTime} />
+            <button type="submit" className="btn btn-primary" disabled={busy || !val}>{t.setTime}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>{t.cancel}</button>
+          </form>
+        ) : (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(true)}><Icon name="clock" size={14} /> {t.changeTime}</button>
+        )}
+        {job.timeTyped && !editing && <button type="button" className="btn btn-ghost btn-sm" onClick={() => actions.setTime(job.key, null)}>{t.clearTime}</button>}
       </div>
     </div>
   );

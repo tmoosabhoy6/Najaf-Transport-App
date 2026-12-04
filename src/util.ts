@@ -30,4 +30,10 @@ export function googleFlightUrl(flight: string, date: string) {
   return `https://www.google.com/search?q=${encodeURIComponent(`${flight} flight ${d}`)}`;
 }
 
+/** Minutes from a Najaf local date and time (UTC+3) to now: positive when it has passed. */
+export function minutesSince(date: string, time: string, now = Date.now()) {
+  const at = Date.parse(`${date}T${time}:00+03:00`);
+  return Number.isFinite(at) ? Math.round((now - at) / 60_000) : null;
+}
+
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' ');

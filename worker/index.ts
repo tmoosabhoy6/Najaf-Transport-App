@@ -10,6 +10,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { accountRows } from '../shared/accounts.ts';
 import { addDays, buildJobs, DEFAULT_SETTINGS, lineView, type Lists } from '../shared/barnamaj.ts';
 import { EMPTY_MASTERS, MASTER_NAMES, newId } from '../shared/catalog.ts';
+import { mergePriceList, PRICE_LIST_VERSION } from '../shared/pricelist.ts';
 import type {
   Allocation, AtrafDay, BoardState, FileMeta, Maintenance, Masters, MasterName, Settings, SyncEvent, SyncStatus, WajbaMove,
 } from '../shared/types.ts';
@@ -31,6 +32,7 @@ interface Env {
   NJF_SHEET_ID?: string;
   NJF_TAB?: string;
   NJF_GID?: string;
+  WAJBA_SHEET_ID?: string;
   APP_SECRET?: string;
   ALLOWED_LOGINS?: string;
 }
@@ -89,6 +91,18 @@ export class Transport extends DurableObject<Env> {
     this.sql.exec('CREATE TABLE IF NOT EXISTS kv (key TEXT NOT NULL, part INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (key, part))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS blobs (id TEXT NOT NULL, part INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (id, part))');
     this.nkerp = new Nkerp(() => this.cred);
+    this.addPriceList();
+  }
+
+  /** Once (per PRICE_LIST_VERSION): add the vehicles, routes and prices of the price list to the desk's lists. */
+  private addPriceList() {
+    if (this.get<number>('priceList', 0) >= PRICE_LIST_VERSION) return;
+    try {
+      const r = mergePriceList(this.masters());
+      this.put('masters', r.masters);
+      this.put('priceList', PRICE_LIST_VERSION);
+      this.log('info', `Price list added to Lists: ${r.vehicles} vehicles, ${r.routes} routes, ${r.prices} prices (nothing typed was changed)`);
+    } catch (e) { console.error('price list', e); }
   }
 
   /* ---------- storage (JSON values, chunked under SQLite's row limit) ---------- */
@@ -230,6 +244,7 @@ export class Transport extends DurableObject<Env> {
       sync: {
         ...this.get<SyncStatus>('sync', {}), running: Boolean(this.running), syncUser: this.cred?.id,
         sheetUrl: this.env.SHEET_ID ? `https://docs.google.com/spreadsheets/d/${this.env.SHEET_ID}/edit` : undefined,
+        wajbaUrl: this.env.WAJBA_SHEET_ID ? `https://docs.google.com/spreadsheets/d/${this.env.WAJBA_SHEET_ID}/edit` : undefined,
         njfUrl: this.env.NJF_SHEET_ID ? `https://docs.google.com/spreadsheets/d/${this.env.NJF_SHEET_ID}/edit${this.env.NJF_GID ? `#gid=${this.env.NJF_GID}` : ''}` : undefined,
       },
       log: this.get<SyncEvent[]>('log', []).slice(0, 60),

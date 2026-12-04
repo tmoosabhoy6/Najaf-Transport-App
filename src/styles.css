@@ -202,7 +202,14 @@ legend small { font-weight: 400; color: var(--ink-3); margin-inline-start: 6px; 
 .timefix-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .timefix-in { display: flex; gap: 8px; }
 .timefix-in input { width: 150px; }
-.timefix.compact { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface-2); border-color: var(--line); font-size: 13.5px; }
+.flightcheck { padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.flightcheck p { margin: 0 0 10px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13.5px; }
+.flightcheck p svg { color: var(--arr); flex: none; }
+.flightcheck .typed { font-weight: 600; color: var(--ink); }
+.flightcheck .fl { font-weight: 600; opacity: 0.85; }
+.flightcheck.due { background: var(--warn-soft); border-color: #efd7ad; }
+.flightcheck.due p { color: #6b4300; font-weight: 500; }
+.flightcheck.due p svg { color: var(--warn); }
 
 /* ---------- sections ---------- */
 
@@ -574,6 +581,9 @@ body { background: var(--ground); }
 .sum-row i { font-style: normal; font-weight: 700; }
 .sum-row .money-i { color: var(--money); }
 .sum-row.static { cursor: default; }
+.sum-row.flight-row { grid-template-columns: minmax(0, 1fr) auto; cursor: default; padding: 6px 6px 6px 0; }
+.flight-open { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: center; padding: 3px 10px; border: 0; background: none; text-align: start; font: inherit; cursor: pointer; min-width: 0; }
+.flight-row .btn-sm { white-space: nowrap; }
 .warn-row b { color: var(--warn); }
 .seg-sm button { padding: 3px 9px; font-size: 12px; }
 .wa-preview { margin: 0; padding: 14px; border-radius: 14px; background: #e7f3ec; color: #12321f; font: 13px/1.55 var(--font); white-space: pre-wrap; max-height: 360px; overflow: auto; border: 1px solid #cfe6d8; }
@@ -961,3 +971,5 @@ body { background: var(--ground); }
   .move-mark { grid-row: span 2; }
   .move-state { grid-column: 3; grid-row: span 2; }
 }
+
+.wajba-sheet { width: 100%; justify-content: center; margin: 4px 0 14px; }

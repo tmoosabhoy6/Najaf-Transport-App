@@ -4,9 +4,9 @@ import { staffMessage } from '../shared/messages.ts';
 import type { BoardState, Job } from '../shared/types.ts';
 import { nameOf, useT, type Lang } from './i18n.ts';
 import { Icon, type IconName } from './icons.tsx';
-import { AtrafEditor, JobCard, JobDetail, LineEditor, type Actions } from './Job.tsx';
+import { AtrafEditor, hasFlight, JobCard, JobDetail, landingDue, LineEditor, type Actions } from './Job.tsx';
 import { useCount } from './motion.ts';
-import { cx, fmt } from './util.ts';
+import { cx, fmt, googleFlightUrl } from './util.ts';
 import { WajbaLanes, WajbaSide } from './Wajba.tsx';
 
 export type Tab = 'search' | 'today' | 'airport' | 'atraf' | 'subvenue' | 'private' | 'wajba' | 'files' | 'lists' | 'accounts';
@@ -179,6 +179,9 @@ function DaySummary({ b, date, onSelect, flash }: { b: BoardState; date: string;
   const jobs = dayJobs(b, date).sort(byTime);
   const open = jobs.filter((j) => isOpen(j, b));
   const needTime = jobs.filter((j) => j.needsTime);
+  const flights = jobs.filter(hasFlight);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const h = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(h); }, []);
   const booked = jobs.length - open.length;
   const openN = useCount(open.length);
   const drivers = useMemo(() => {
@@ -216,6 +219,27 @@ function DaySummary({ b, date, onSelect, flash }: { b: BoardState; date: string;
               <b dir="ltr">{j.flight}</b><span>{j.nkerpTimes?.map(ampm).join(' · ')}</span><Icon name="right" size={15} className="flip" />
             </button>
           ))}
+        </div>
+      )}
+
+      {flights.length > 0 && (
+        <div className="sum-sec">
+          <h3><Icon name="plane" size={15} /> {t.flights}</h3>
+          {flights.map((j) => {
+            const due = landingDue(j, now);
+            const late = due != null && due >= 0 && due <= 240;
+            return (
+              <div key={j.key} className={cx('sum-row flight-row', late && 'warn-row')}>
+                <button type="button" className="flight-open" onClick={() => onSelect(j.key)}>
+                  <b>{j.flightTime ? ampm(j.flightTime) : '—'}</b>
+                  <span><bdi dir="ltr">{j.flight}</bdi> · {j.type === 'arrival' ? t.lands : t.departure}{late ? ` · ${t.dueShort(due!)}` : ''}</span>
+                </button>
+                <a className={cx('btn btn-sm', late ? 'btn-primary' : 'btn-ghost')} href={googleFlightUrl(j.flight ?? '', j.flightDate ?? j.date)} target="_blank" rel="noreferrer" aria-label={`${t.checkLive} ${j.flight}`}>
+                  <Icon name="search" size={14} /> {t.checkLive}
+                </a>
+              </div>
+            );
+          })}
         </div>
       )}
 

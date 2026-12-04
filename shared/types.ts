@@ -141,6 +141,7 @@ export interface SyncStatus {
   running?: boolean; sheetUrl?: string; syncUser?: string;
   njfOk?: number;        // last good read of the NJF - 26 Sheet (Atraaf lists)
   njfUrl?: string;       // set when the NJF - 26 Sheet is connected
+  wajbaUrl?: string;     // the wajba Google Sheet (opened from the Wajba tab)
 }
 
 /** One line of the accounting sheet (same columns as the accounts workbook). */

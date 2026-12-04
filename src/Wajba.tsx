@@ -164,6 +164,9 @@ export function WajbaSide({ b, date }: { b: BoardState; date: string }) {
         <b className="sum-big">{given.reduce((s, x) => s + x.qty, 0)}</b>
         <div><h2>{t.wajbaGiven}</h2><p>{groups.size} {t.group.toLowerCase()}</p></div>
       </div>
+      {b.sync.wajbaUrl && (
+        <a className="btn btn-primary wajba-sheet" href={b.sync.wajbaUrl} target="_blank" rel="noreferrer"><Icon name="sheet" size={16} /> {t.wajbaSheet}</a>
+      )}
       <div className="sum-sec">
         <h3>{t.balance}</h3>
         {!items.length && <p className="dim small">{t.noWajbaItems}</p>}

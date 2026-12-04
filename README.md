@@ -32,6 +32,13 @@ All lists start empty and are filled under **Lists** (one row at a time, or past
 
 Routes change often, so the route on a booking is also free text (with the list as suggestions).
 
+**Price list.** The vehicles (Coaster, Taxi, Carnival, Starex, Bus), the Faiz Husaini private cars (Carnival 7 seats,
+Blazer 5, Land Cruiser 4, Pickup white, Pickup red) and the route prices from the price list (`shared/pricelist.ts`)
+are added to these lists once, when the new version first runs. A vehicle or route the desk already typed is kept as
+it is; only the prices it lacks are filled in. Route codes match the ones the app gives each job: `HANNANA` (Atraaf 1),
+`RUSHAID` (Atraaf 2), `KUFA`, `N-K` / `K-N` (one way), `N-K-N` (Karbala return), `N-NA-N` / `N-NA` (Najaf airport
+pick-up / drop), `N-BA-N` / `N-BA` (Baghdad airport pick-up / drop). Change anything afterwards under Lists.
+
 ## What each screen does
 
 - **Day plan / Arrivals & departures**: NKERP arrivals and departures for the Najaf sub-venue, consolidated per
@@ -43,8 +50,13 @@ Routes change often, so the route on a booking is also free text (with the list 
 - **Najaf ⇄ Karbala**: NKERP sub-venue transfers, counted separately: Najaf → Karbala and Karbala → Najaf
   (e.g. 100 going to Karbala and 70 coming back on the same day). One run each way per day: **to Karbala leaves at 10:30 AM**, **from Karbala arrives
   at 9:30 AM** (sliders icon → change them).
+- **Flight check**: every arrival and departure with a flight number has a **Check flight live** button that opens
+  Google with the flight number and date already typed (one tap), and **Delayed? Type the new time** to move the job
+  to the real time. Once an arrival's landing time has passed, the job turns amber ("Due 35 min ago: check it has
+  really landed") so a stale "35 min late" in an airline app is not trusted. The day summary lists every flight of
+  the day with the same button.
 - **Private**: bookings typed by the desk.
-- **Wajba**: stock received, wajba given per group (by hand: not every group gets wajba, nor the same one), and the
+- **Wajba**: **Open the wajba sheet** (the wajba Google Sheet, `WAJBA_SHEET_ID`), stock received, wajba given per group (by hand: not every group gets wajba, nor the same one), and the
   balance per item.
 - **Maintenance & files**: a car maintenance log (date, car, work, km, cost, next due) and file storage (Excel,
   PDF, photos; up to 25 MB each), tagged by kind and car.
