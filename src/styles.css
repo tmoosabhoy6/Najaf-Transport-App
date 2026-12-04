@@ -444,8 +444,6 @@ body { background: var(--ground); }
 @keyframes seg-in { from { transform: scaleY(0); opacity: 0; } }
 .hero-band { margin: 0 -26px; background-repeat: repeat-x; background-size: auto 100%; }
 .band { background-repeat: repeat-x; background-size: auto 100%; }
-.band.drift { animation: drift 60s linear infinite; }
-@keyframes drift { to { background-position-x: calc(var(--bw) * 20); } }
 
 /* ---------- work area: board + inspector ---------- */
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--insp-w); }
@@ -694,7 +692,7 @@ body { background: var(--ground); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .band.drift, .hero::before, .flag, .acc-empty img { animation: none !important; }
+  .hero::before, .flag, .acc-empty img { animation: none !important; }
   *, *::before, *::after { animation-delay: 0s !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 

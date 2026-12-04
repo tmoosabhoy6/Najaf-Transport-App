@@ -55,7 +55,7 @@ export function FilesView({ board, flash }: { board: BoardState; flash: (s: stri
             <button type="button" className="btn btn-light" onClick={() => input.current?.click()} disabled={busy}><Icon name="upload" size={17} /> {busy ? t.uploading : t.upload}</button>
           </div>
         </div>
-        <Band dark height={18} drift className="hero-band" />
+        <Band dark height={18} className="hero-band" />
       </header>
       <div className="work acc-work">
         <div className="board-wrap">

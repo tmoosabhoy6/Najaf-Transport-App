@@ -27,7 +27,7 @@ export function Login({ onIn, lang, setLang }: { onIn: (who: { user: string; nam
           <img src={logoWhite} alt="" width={84} height={90} />
           <span><b>{t.app}</b><small>{lang === 'ar' ? 'جمعية فيض حسيني' : 'Faiz-e-Husaini Society'}</small></span>
         </div>
-        <Band dark height={14} drift className="login-band" />
+        <Band dark height={14} className="login-band" />
         <div className="login-body">
           <h1><Icon name="lock" size={20} /> {t.locked}</h1>
           <p>{t.signInHelp}</p>

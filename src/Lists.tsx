@@ -47,7 +47,7 @@ export function ListsView({ board, flash }: { board: BoardState; flash: (s: stri
             </button>
           ))}
         </div>
-        <Band dark height={18} drift className="hero-band" />
+        <Band dark height={18} className="hero-band" />
       </header>
       <div className="work acc-work">
         <div className="board-wrap acc-main">

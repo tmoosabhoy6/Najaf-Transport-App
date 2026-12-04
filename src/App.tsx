@@ -300,7 +300,7 @@ function Hero({ board, date, onPick, onOrder, sel, onSelect }: {
           })}
         </div>
       )}
-      <Band dark height={18} drift className="hero-band" />
+      <Band dark height={18} className="hero-band" />
     </header>
   );
 }
