@@ -3,6 +3,7 @@
   // Secrets (set with `node scripts/deploy.mjs secret put NAME`, never committed), all optional:
   //   APP_SECRET                   encrypts the NKERP logins kept for the sync (strongly recommended)
   //   ALLOWED_LOGINS               comma-separated NKERP user names allowed in; empty = any NKERP user
+  //   APP_LOGINS                   app-only logins for people without NKERP: "id:password:Name,id2:password2:Name 2"
   //   GOOGLE_SERVICE_ACCOUNT_JSON  a Google service account: reads NJF - 26 (Atraaf lists) and, with SHEET_ID, writes the accounts sheet
   //   GOOGLE_API_KEY               instead of a service account, for reading NJF - 26 only (optional: without either,
   //                                NJF - 26 is read through its share link)

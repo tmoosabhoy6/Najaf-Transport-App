@@ -54,6 +54,19 @@ export async function unseal(sealed: string, secret?: string): Promise<string | 
   return null;
 }
 
+/**
+ * App-only logins for people without an NKERP account (APP_LOGINS="id:password:Name,id2:password2:Name 2").
+ * Returns the person's name when the id and password match one of them, null otherwise.
+ * These logins open the app but are never used for the NKERP sync.
+ */
+export function appLogin(id: string, password: string, list?: string): string | null {
+  for (const entry of (list ?? '').split(',')) {
+    const [uid, pw, ...name] = entry.split(':').map((x) => x.trim());
+    if (uid && pw && uid.toLowerCase() === id.trim().toLowerCase() && pw === password) return name.join(':') || uid;
+  }
+  return null;
+}
+
 /** Optional allow-list (ALLOWED_LOGINS="user1,user2"); empty = every NKERP user may sign in. */
 export function allowed(user: string, list?: string) {
   const names = (list ?? '').split(/[,\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);

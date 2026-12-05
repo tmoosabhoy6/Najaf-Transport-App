@@ -15,6 +15,8 @@ login that worked is kept (sealed with `APP_SECRET`) and used for the every-minu
 NKERP secret to set. If NKERP stops accepting it (a changed password), the sync waits for the next sign-in.
 
 - `ALLOWED_LOGINS` (optional): a comma-separated list of NKERP user names allowed in. Empty = any NKERP user.
+- `APP_LOGINS` (optional): app-only logins for people who have no NKERP account, as
+  `id:password:Name,id2:password2:Name 2`. They open the app but are never used for the NKERP sync.
 - Eight wrong passwords from one address in 15 minutes locks that address out for the rest of the window.
 
 ## Everything is typed by the desk
@@ -111,5 +113,6 @@ npm test
 npm run deploy
 node scripts/deploy.mjs secret put APP_SECRET       # any long random string; seals the stored NKERP login
 node scripts/deploy.mjs secret put ALLOWED_LOGINS   # optional
+node scripts/deploy.mjs secret put APP_LOGINS       # optional
 node scripts/deploy.mjs secret put GOOGLE_API_KEY   # optional (NJF - 26 is read by its share link without it)
 ```

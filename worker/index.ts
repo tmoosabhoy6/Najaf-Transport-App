@@ -15,7 +15,7 @@ import type {
   Allocation, AtrafDay, BoardState, FileMeta, Maintenance, Masters, MasterName, Settings, SyncEvent, SyncStatus, WajbaMove,
 } from '../shared/types.ts';
 import {
-  allowed, clearCookie, hashToken, newToken, readCookie, seal, SESSION_DAYS, setCookie, unseal, type Session, type StoredLogin,
+  allowed, appLogin, clearCookie, hashToken, newToken, readCookie, seal, SESSION_DAYS, setCookie, unseal, type Session, type StoredLogin,
 } from './auth.ts';
 import { Sheets, type SheetsAuth } from './google.ts';
 import { mergeNjf, NJF_RANGE, parseNjf, readNjfByLink } from './njf.ts';
@@ -35,6 +35,7 @@ interface Env {
   WAJBA_SHEET_ID?: string;
   APP_SECRET?: string;
   ALLOWED_LOGINS?: string;
+  APP_LOGINS?: string;
 }
 
 interface ListCache { rows: Partial<Lists>; at: number }
@@ -160,6 +161,18 @@ export class Transport extends DurableObject<Env> {
     if (f && f.n >= 8 && f.until > Date.now()) return json({ error: 'Too many wrong tries. Wait 15 minutes and try again.' }, 429);
     const id = txt(body.id, 80), password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
     if (!id || !password) return json({ error: 'Type your NKERP user name and password' }, 400);
+    // an app-only login (no NKERP account): open the app, but keep it out of the NKERP sync
+    const appName = appLogin(id, password, this.env.APP_LOGINS);
+    if (appName) {
+      this.fails.delete(ip);
+      const token = newToken();
+      const sessions = this.get<Record<string, Session>>('sessions', {});
+      for (const [k, s] of Object.entries(sessions)) if (s.exp < Date.now()) delete sessions[k];
+      sessions[await hashToken(token)] = { user: id, name: appName, at: Date.now(), exp: Date.now() + SESSION_DAYS * 86400_000 };
+      this.put('sessions', sessions);
+      this.log('info', `${appName} signed in`);
+      return json({ user: id, name: appName }, 200, { 'Set-Cookie': setCookie(token) });
+    }
     if (!allowed(id, this.env.ALLOWED_LOGINS)) return json({ error: 'This NKERP user is not allowed in Najaf Transport' }, 403);
     let who: { user: string; name: string };
     try { who = await new Nkerp(() => ({ id, password })).verify(); }
