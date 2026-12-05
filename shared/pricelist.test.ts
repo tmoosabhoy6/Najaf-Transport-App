@@ -8,7 +8,7 @@ import type { Masters } from './types.ts';
 test('an empty desk gets every vehicle, route and price', () => {
   const r = mergePriceList(EMPTY_MASTERS);
   assert.equal(r.vehicles, 10);
-  assert.equal(r.routes, 10);
+  assert.equal(r.routes, 9);
   const m = r.masters;
   // the list as sent: coaster / taxi / carnival / starex / bus
   assert.equal(defaultPrice(m, 'HANNANA', 'coaster'), 60_000);
@@ -25,6 +25,7 @@ test('an empty desk gets every vehicle, route and price', () => {
   assert.equal(defaultPrice(m, 'N-K', 'carnival'), 60_000);
   assert.equal(defaultPrice(m, 'N-K', 'starex'), 60_000);
   assert.equal(defaultPrice(m, 'N-K', 'bus'), 190_000);
+  assert.equal(defaultPrice(m, 'K-N', 'coaster'), null); // left out for now
   assert.equal(defaultPrice(m, 'N-K-N', 'coaster'), 120_000);
   assert.equal(defaultPrice(m, 'N-K-N', 'taxi'), 60_000);
   assert.equal(defaultPrice(m, 'N-K-N', 'carnival'), 75_000);
@@ -54,10 +55,10 @@ test('an empty desk gets every vehicle, route and price', () => {
   assert.ok('Faiz Pickup (white)' in seats && 'Faiz Pickup (red)' in seats);
 });
 
-test('every route the app gives a job (except Safwan and other ports) is priced', () => {
+test('every route the app gives a job (except Safwan, other ports and Karbala → Najaf) is priced', () => {
   const codes = new Set(LIST_ROUTES.map((r) => r.code));
   for (const [k, code] of Object.entries(ROUTE)) {
-    if (!code || code === 'N' || k.endsWith(':SF')) continue;
+    if (!code || code === 'N' || k.endsWith(':SF') || code === 'K-N') continue;
     assert.ok(codes.has(code), `${k} → ${code}`);
   }
 });

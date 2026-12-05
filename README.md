@@ -36,8 +36,9 @@ Routes change often, so the route on a booking is also free text (with the list 
 Blazer 5, Land Cruiser 4, Pickup white, Pickup red) and the route prices from the price list (`shared/pricelist.ts`)
 are added to these lists once, when the new version first runs. A vehicle or route the desk already typed is kept as
 it is; only the prices it lacks are filled in. Route codes match the ones the app gives each job: `HANNANA` (Atraaf 1),
-`RUSHAID` (Atraaf 2), `KUFA`, `N-K` / `K-N` (one way), `N-K-N` (Karbala return), `N-NA-N` / `N-NA` (Najaf airport
-pick-up / drop), `N-BA-N` / `N-BA` (Baghdad airport pick-up / drop). Change anything afterwards under Lists.
+`RUSHAID` (Atraaf 2), `KUFA`, `N-K` (Najaf → Karbala, one way), `N-K-N` (Karbala return), `N-NA-N` / `N-NA` (Najaf airport
+pick-up / drop), `N-BA-N` / `N-BA` (Baghdad airport pick-up / drop). Karbala → Najaf (`K-N`) has no list price for now and is typed on the line. Change anything
+afterwards under Lists.
 
 ## What each screen does
 
