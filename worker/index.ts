@@ -422,6 +422,27 @@ export class Transport extends DurableObject<Env> {
     await this.tick();
   }
 
+  /**
+   * One-off handover to the najaf-transport Worker, which binds this Durable Object by name and calls this over RPC.
+   * It is not reachable from the web (no route calls it). The logins are passed so the same people can sign in there.
+   */
+  async exportForTransport() {
+    const logins: { id: string; password: string; at: number; failed: boolean }[] = [];
+    for (const l of Object.values(this.get<Record<string, StoredLogin>>('logins', {}))) {
+      const password = await unseal(l.secret, this.env.APP_SECRET);
+      if (password) logins.push({ id: l.id, password, at: l.at, failed: Boolean(l.failedAt) });
+    }
+    const appLogins = (this.env.APP_LOGINS ?? '').split(',').map((entry) => {
+      const [id, password, ...name] = entry.split(':').map((x) => x.trim());
+      return id && password ? { id, password, name: name.join(':') || id } : null;
+    }).filter(Boolean);
+    return {
+      at: Date.now(), masters: this.masters(), allocs: this.allocs(), atraf: this.atraf(), tourHotels: this.get('tourHotels', {}),
+      times: this.get('times', {}), wajba: this.get('wajba', []), maint: this.get('maint', []), settings: this.settings(),
+      lists: this.get<Record<string, ListCache>>('lists', {}), logins, appLogins,
+    };
+  }
+
   /* ---------- files (maintenance papers, Excel lists) ---------- */
 
   private async upload(req: Request, url: URL, who: string) {
